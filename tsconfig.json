@@ -19,7 +19,10 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "@utils/*": ["./app/utils/*"],
+      "@ts-types/*": ["./app/ts-types/*"],
+      "@endpoints/*": ["./app/utils/endpoints/*"]
     }
   },
   "include": [
