@@ -21,6 +21,8 @@ const validationSchema = yup.object({
   customerName: yup.string().required('Customer Name is required'),
   customerAddress: yup.string().required('Customer Address is required'),
   terms: yup.string().required('Terms is required'),
+  shippingTerm: yup.string().oneOf(['FOB', 'CNF']).required(),
+  currency: yup.string().oneOf(['Yen', 'Dollar', 'Euro']).required(),
   items: yup
     .array()
     .of(
@@ -34,7 +36,7 @@ const validationSchema = yup.object({
         fobPrice: yup
           .number()
           .typeError('Must be a number')
-          .required('FOB Price is required')
+          .required('Price is required')
           .min(0, 'Min 0'),
       })
     )
@@ -79,6 +81,14 @@ function computeItems(items: InvoiceLineItem[]) {
 
 function computeSubtotal(items: InvoiceLineItem[]) {
   return items.reduce((sum, item) => sum + computeAmount(item.qty, item.fobPrice), 0)
+}
+
+function currencySymbol(currency: 'Yen' | 'Dollar' | 'Euro') {
+  switch (currency) {
+    case 'Yen': return '¥'
+    case 'Dollar': return '$'
+    case 'Euro': return '€'
+  }
 }
 
 function inputClass(hasError: boolean | undefined) {
@@ -139,6 +149,8 @@ export default function InvoiceForm() {
       customerName: '',
       customerAddress: '',
       terms: '',
+      shippingTerm: 'FOB',
+      currency: 'Dollar',
       items: [{ ...initialLineItem }],
     },
     validationSchema,
@@ -279,29 +291,62 @@ export default function InvoiceForm() {
                   )}
                 </div>
 
-                <div>
-                  <label htmlFor="terms" className={labelClass()}>
-                    Terms
-                  </label>
-                  <input
-                    id="terms"
-                    name="terms"
-                    type="text"
-                    placeholder="e.g. Net 30, Due on Receipt"
-                    value={values.terms}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    className={inputClass(!!fieldError('terms'))}
-                    disabled={isSubmitted}
-                  />
-                  {fieldError('terms') && (
-                    <p className={errorClass()}>
-                      <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                      </svg>
-                      {fieldError('terms')}
-                    </p>
-                  )}
+                <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div>
+                    <label htmlFor="terms" className={labelClass()}>
+                      Terms
+                    </label>
+                    <input
+                      id="terms"
+                      name="terms"
+                      type="text"
+                      placeholder="e.g. Net 30, Due on Receipt"
+                      value={values.terms}
+                      onChange={handleChange}
+                      onBlur={handleBlur}
+                      className={inputClass(!!fieldError('terms'))}
+                      disabled={isSubmitted}
+                    />
+                    {fieldError('terms') && (
+                      <p className={errorClass()}>
+                        <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                        </svg>
+                        {fieldError('terms')}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex gap-5">
+                    <div className="flex-1">
+                      <label className={labelClass()}>Shipping Term</label>
+                      <select
+                        name="shippingTerm"
+                        value={values.shippingTerm}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        disabled={isSubmitted}
+                        className={inputClass(!!fieldError('shippingTerm'))}
+                      >
+                        <option value="FOB">FOB</option>
+                        <option value="CNF">CNF</option>
+                      </select>
+                    </div>
+                    <div className="flex-1">
+                      <label className={labelClass()}>Currency</label>
+                      <select
+                        name="currency"
+                        value={values.currency}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        disabled={isSubmitted}
+                        className={inputClass(!!fieldError('currency'))}
+                      >
+                        <option value="Dollar">$ Dollar</option>
+                        <option value="Yen">¥ Yen</option>
+                        <option value="Euro">€ Euro</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -379,7 +424,7 @@ export default function InvoiceForm() {
                     <div className="hidden md:grid grid-cols-[1fr_100px_120px_120px_48px] gap-3 bg-gray-50 px-5 py-3 border-b border-gray-200">
                       <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Description</span>
                       <span className="text-xs font-bold text-gray-500 uppercase tracking-wider text-center">Qty</span>
-                      <span className="text-xs font-bold text-gray-500 uppercase tracking-wider text-right">FOB Price</span>
+                      <span className="text-xs font-bold text-gray-500 uppercase tracking-wider text-right">{values.shippingTerm} Price</span>
                       <span className="text-xs font-bold text-gray-500 uppercase tracking-wider text-right">Amount</span>
                       <span />
                     </div>
@@ -460,7 +505,7 @@ export default function InvoiceForm() {
                                 )}
                               </div>
                               <div>
-                                <label className="text-xs font-medium text-gray-500 mb-1 block">FOB Price</label>
+                                <label className="text-xs font-medium text-gray-500 mb-1 block">{values.shippingTerm} Price</label>
                                 <input
                                   name={`${prefix}.fobPrice`}
                                   type="number"
@@ -596,13 +641,13 @@ export default function InvoiceForm() {
                 <div className="flex justify-between items-center">
                   <span className="text-sm font-medium text-gray-600">Subtotal</span>
                   <span className="text-lg font-bold text-gray-900">
-                    {subtotal.toFixed(2)}
+                    {currencySymbol(values.currency)}{subtotal.toFixed(2)}
                   </span>
                 </div>
                 <div className="border-t border-gray-200 pt-2 flex justify-between items-center">
                   <span className="text-sm font-bold text-gray-800">Total</span>
                   <span className="text-xl font-extrabold text-gray-900">
-                    {subtotal.toFixed(2)}
+                    {currencySymbol(values.currency)}{subtotal.toFixed(2)}
                   </span>
                 </div>
               </div>

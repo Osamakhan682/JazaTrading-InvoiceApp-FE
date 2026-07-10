@@ -12,5 +12,7 @@ export interface CreateInvoiceInput {
   customerName: string
   customerAddress: string
   terms: string
+  shippingTerm: 'FOB' | 'CNF'
+  currency: 'Yen' | 'Dollar' | 'Euro'
   items: InvoiceLineItem[]
 }
